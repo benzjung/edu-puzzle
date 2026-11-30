@@ -1,3 +1,5 @@
+import { getSubjectArtwork } from './subjectArtwork.js';
+
 const questions = {
   science: [
     { question: 'ดาวเคราะห์ดวงใดได้รับสมญาว่า “ดาวเคราะห์สีแดง”?', choices: ['ดาวศุกร์', 'ดาวอังคาร', 'ดาวพฤหัสบดี', 'ดาวพุธ'], answer: 1, explanation: 'ฝุ่นที่มีธาตุเหล็กเป็นองค์ประกอบทำให้ดาวอังคารมีสีแดงที่เราคุ้นเคย' },
@@ -59,33 +61,4 @@ export const difficulties = [
   { id: 'expert', name: 'ผู้เชี่ยวชาญ', pieces: 36, rows: 6, duration: 480, note: '36 ชิ้น · 6 × 6' },
 ];
 
-export const modes = [
-  { id: '2d', name: 'จิ๊กซอว์ 2 มิติ', note: 'ต่อชิ้นส่วนภาพให้ครบ', emoji: '🧩' },
-  { id: '3d', name: 'เวิร์กช็อป 3 มิติ', note: 'ประกอบระบบสุริยะ', emoji: '🪐' },
-];
-
-export function getSubjectArtwork(subject) {
-  const pictures = {
-    science: `<circle cx="250" cy="210" r="95" fill="#ffe89b"/><circle cx="220" cy="180" r="28" fill="#fff6d5"/><path d="M336 105a148 148 0 0 1 36 208" fill="none" stroke="#fff" stroke-width="8" opacity=".8"/><path d="M390 92v56m-28-28h56m-41-20 40 40m0-40-40 40" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="112" cy="333" r="46" fill="#fff" opacity=".25"/><circle cx="374" cy="357" r="24" fill="#fff" opacity=".35"/>`,
-    math: `<rect x="98" y="130" width="130" height="130" rx="26" fill="#fff" opacity=".84" transform="rotate(-8 163 195)"/><path d="M157 164v62m-31-31h62" stroke="#9575e8" stroke-width="14" stroke-linecap="round"/><circle cx="326" cy="185" r="67" fill="#fff" opacity=".78"/><path d="M306 185h40m-20-20v40" stroke="#f59b83" stroke-width="11" stroke-linecap="round"/><path d="m250 300 82 66h-164z" fill="#ffdb7c" opacity=".95"/><circle cx="145" cy="350" r="16" fill="#fff" opacity=".65"/>`,
-    tech: `<rect x="97" y="130" width="290" height="188" rx="24" fill="#243f75"/><rect x="112" y="145" width="260" height="158" rx="14" fill="#e1f4ff"/><path d="m192 196-32 26 32 25m91-51 32 26-32 25m-35-64-26 80" fill="none" stroke="#64a5eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M226 319v31m32-31v31m-69 0h138" stroke="#38588d" stroke-width="12" stroke-linecap="round"/><circle cx="348" cy="111" r="30" fill="#ffd66e"/><path d="m348 91 6 13 14 2-10 10 2 14-12-7-12 7 3-14-10-10 14-2z" fill="#fff"/>`,
-    english: `<path d="M111 160q68-35 133 0v193q-65-35-133 0z" fill="#fff4e9"/><path d="M244 160q67-35 133 0v193q-66-35-133 0z" fill="#fff"/><path d="M244 162v190" stroke="#ef9b7c" stroke-width="7"/><path d="M140 205h78m-78 27h70m-70 27h78m81-54h77m-77 27h67m-67 27h76" stroke="#edb49a" stroke-width="8" stroke-linecap="round"/><path d="m311 100 48 32-48 32z" fill="#ffc863"/><circle cx="104" cy="105" r="24" fill="#fff" opacity=".6"/>`,
-    social: `<circle cx="253" cy="238" r="116" fill="#70d4bf"/><path d="M165 172q35-45 82-30l22 30-10 26-28 3-12 31-31-5-7 32-27-12-12-38 20-20z" fill="#d9f2ad"/><path d="m286 147 35 13 11 31-23 13-27-18zM302 235l47-11 38 32-19 35-40-7-18 25-29-24zM192 302l30 9 10 28-29 12-29-19z" fill="#d9f2ad"/><path d="M90 367q161-48 327 0" fill="none" stroke="#fff" stroke-width="8" opacity=".7" stroke-linecap="round"/><circle cx="126" cy="121" r="25" fill="#ffd56c"/>`,
-    art: `<path d="m137 320 130-198q17-26 42-9t8 43L190 355z" fill="#fff"/><path d="m268 140 43 29-34 51-43-28z" fill="#ffca65"/><path d="m234 191 43 29-92 135-48-35z" fill="#f57ba9"/><path d="m137 320 48 35-55 18z" fill="#406a93"/><circle cx="315" cy="292" r="64" fill="#fff" opacity=".92"/><circle cx="315" cy="246" r="13" fill="#f27f9c"/><circle cx="357" cy="276" r="13" fill="#f4ba65"/><circle cx="342" cy="325" r="13" fill="#70c8b3"/><circle cx="292" cy="333" r="13" fill="#8d8ae5"/><circle cx="273" cy="284" r="13" fill="#63a9e8"/>`,
-  };
-  const subjectName = subject?.name || 'การเรียนรู้';
-  const artLabel = {
-    science: 'วิทยาศาสตร์',
-    math: 'คณิตศาสตร์',
-    tech: 'เทคโนโลยี',
-    english: 'ภาษาอังกฤษ',
-    social: 'สังคมศึกษา',
-    art: 'ศิลปะ',
-  }[subject?.artwork] || subjectName;
-  const safeSubjectName = artLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const artwork = pictures[subject?.artwork] || pictures.science;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="${subject?.color || '#62c7b3'}"/><stop offset="1" stop-color="${subject?.tint || '#e4f6f1'}"/></linearGradient></defs><rect width="500" height="500" rx="42" fill="url(#bg)"/><circle cx="66" cy="74" r="46" fill="#fff" opacity=".16"/><circle cx="442" cy="429" r="75" fill="#fff" opacity=".18"/>${artwork}<text x="250" y="446" text-anchor="middle" font-family="Arial,sans-serif" font-size="31" font-weight="700" fill="#fff" stroke="#253651" stroke-opacity=".14" stroke-width="5" paint-order="stroke">${safeSubjectName}</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-export { subjects };
+export { getSubjectArtwork, subjects };

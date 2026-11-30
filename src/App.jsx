@@ -1,11 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Puzzle2D from './components/Puzzle2D.jsx';
 import QuizScreen from './components/QuizScreen.jsx';
 import ResultsScreen from './components/ResultsScreen.jsx';
-import { difficulties, modes, subjects } from './data/gameData.js';
+import { difficulties, subjects } from './data/gameData.js';
 import { getLeaderboard, getPlayerName, saveLeaderboardResult, savePlayerName } from './lib/storage.js';
 
-const Puzzle3D = lazy(() => import('./components/Puzzle3D.jsx'));
 const LEGACY_SUBJECT_NAMES = {
   Science: 'วิทยาศาสตร์',
   Mathematics: 'คณิตศาสตร์',
@@ -27,7 +26,6 @@ function App() {
   const [screen, setScreen] = useState('home');
   const [subject, setSubject] = useState(subjects[0]);
   const [difficulty, setDifficulty] = useState(difficulties[0]);
-  const [mode, setMode] = useState(modes[0]);
   const [gameDuration, setGameDuration] = useState(difficulties[0].duration);
   const [timeLeft, setTimeLeft] = useState(difficulties[0].duration);
   const [score, setScore] = useState(0);
@@ -95,7 +93,6 @@ function App() {
   function startFeaturedChallenge() {
     setSubject(subjects[0]);
     setDifficulty(difficulties[0]);
-    setMode(modes[0]);
     setGameDuration(difficulties[0].duration);
     setTimeLeft(difficulties[0].duration);
     setScore(0);
@@ -118,7 +115,7 @@ function App() {
       durationSeconds: gameDuration - timeLeft,
       subject: subject.name,
       difficulty: difficulty.name,
-      mode: mode.id,
+      mode: '2d',
       correctAnswers,
       incorrectAnswers,
       puzzleCompletionPercentage: 100,
@@ -243,11 +240,11 @@ function App() {
               <StatCard icon="📚" tone="rose" label="วิชาที่เรียนรู้แล้ว" value={new Set(leaderboard.map((entry) => entry.subject)).size.toLocaleString('th-TH')} unit="จาก 6 วิชา" />
             </section>
             <section className="featured-challenge">
-              <div className="featured-icon" aria-hidden="true">🪐</div>
+              <div className="featured-icon" aria-hidden="true">🧩</div>
               <div className="featured-copy">
                 <p className="eyebrow">ภารกิจแนะนำวันนี้</p>
-                <h2>ออกสำรวจระบบสุริยะ</h2>
-                <p>วิทยาศาสตร์ · ระดับง่าย · ประกอบภาพให้ครบ แล้วตอบคำถามความรู้ 5 ข้อ</p>
+                <h2>ต่อปริศนาแห่งวิทยาศาสตร์</h2>
+                <p>วิทยาศาสตร์ · ระดับง่าย · ต่อภาพให้ครบ แล้วตอบคำถามความรู้ 5 ข้อ</p>
               </div>
               <button type="button" className="button button-primary" onClick={startFeaturedChallenge}>เริ่มภารกิจ <span>→</span></button>
             </section>
@@ -290,23 +287,24 @@ function App() {
                 ))}
               </div>
             </div>
-            <div className="page-action-row"><span>เลือกระดับ: <strong>{difficulty.name} · {difficulty.pieces} ชิ้น</strong></span><button type="button" className="button button-primary" onClick={() => setScreen('instructions')}>เลือกรูปแบบการเล่น <span>→</span></button></div>
+            <div className="page-action-row"><span>เลือกระดับ: <strong>{difficulty.name} · {difficulty.pieces} ชิ้น</strong></span><button type="button" className="button button-primary" onClick={() => setScreen('instructions')}>ดูวิธีเล่น <span>→</span></button></div>
           </div>
         )}
 
         {screen === 'instructions' && (
           <div className="page-content instructions-page">
-            <PageIntro eyebrow="เตรียมตัวให้พร้อม แล้วมาเรียนรู้กัน" title="อยากเล่นรูปแบบไหน?" description={`${subject.name} · ระดับ${difficulty.name} · มีเวลา ${formatTime(gameDuration)}`} back={() => setScreen('difficulty')} />
-            <div className="mode-grid">
-              {modes.map((item) => (
-                <button type="button" key={item.id} className={`mode-card mode-${item.id} ${mode.id === item.id ? 'is-selected' : ''}`} onClick={() => setMode(item)}>
-                  <span className="mode-art">{item.id === '2d' ? <div className="mini-puzzle"><span>✦</span><span>◉</span><span>◆</span><span>☼</span></div> : <div className="mini-orbit"><span>🪐</span><i></i><b></b></div>}</span>
-                  <span className="mode-title">{item.name}</span><span className="mode-description">{item.note}{item.id === '3d' ? ' · หมุนและประกอบชิ้นส่วน' : ' · แตะหรือลากเพื่อวาง'}</span>
-                  <span className="mode-select">{mode.id === item.id ? 'เลือกแล้ว ✓' : 'เลือกรูปแบบนี้ →'}</span>
-                </button>
-              ))}
+            <PageIntro eyebrow="เตรียมตัวให้พร้อม แล้วมาเรียนรู้กัน" title="วิธีเล่นจิ๊กซอว์ 2 มิติ" description={`${subject.name} · ระดับ${difficulty.name} · มีเวลา ${formatTime(gameDuration)}`} back={() => setScreen('difficulty')} />
+            <div className="instructions-guide">
+              <div className="instructions-art" aria-hidden="true">
+                <div className="mini-puzzle"><span>✦</span><span>◉</span><span>◆</span><span>☼</span></div>
+              </div>
+              <div className="instructions-copy">
+                <p className="eyebrow">จิ๊กซอว์ 2 มิติ</p>
+                <h2>ต่อชิ้นส่วนภาพให้ครบ</h2>
+                <p>ลากชิ้นส่วนจากถาดไปยังช่องที่ตรงกัน หรือแตะชิ้นส่วนแล้วแตะช่องที่ต้องการ</p>
+                <div className="instructions-strip"><span>💡</span><div><strong>รับคะแนนจากการวางที่ถูกต้อง</strong><p>วางถูกต่อเนื่องรับคะแนนชุด ส่วนการวางผิดและการใช้คำใบ้จะหักคะแนน</p></div></div>
+              </div>
             </div>
-            <div className="instructions-strip"><span>💡</span><div><strong>ก่อนเริ่มอีกนิด</strong><p>วางชิ้นส่วนถูกจะได้รับคะแนน และวางถูกต่อเนื่องจะได้คะแนนชุด คำใบ้และการวางผิดจะหักคะแนนเล็กน้อย</p></div></div>
             <div className="page-action-row"><span>พร้อมเมื่อไรค่อยเริ่มจับเวลา</span><button type="button" className="button button-primary" onClick={startGame}>เริ่มความท้าทาย <span>→</span></button></div>
           </div>
         )}
@@ -314,7 +312,7 @@ function App() {
         {screen === 'game' && (
           <div className="page-content game-page">
             <div className="game-header">
-              <div className="game-session-title"><span>{subject.emoji}</span><div><strong>{subject.name}</strong><span>{difficulty.name} · {mode.name}</span></div></div>
+              <div className="game-session-title"><span>{subject.emoji}</span><div><strong>{subject.name}</strong><span>{difficulty.name} · จิ๊กซอว์ 2 มิติ</span></div></div>
               <div className={`timer-card ${timeLeft < 30 ? 'timer-low' : ''}`}><span>เวลาที่เหลือ</span><strong>◷ {formatTime(timeLeft)}</strong></div>
               <div className="score-card"><span>คะแนนของคุณ</span><strong>⭐ {score.toLocaleString('th-TH')}</strong></div>
               <div className="game-controls">
@@ -324,7 +322,7 @@ function App() {
               </div>
             </div>
             <div className={`game-stage ${isPaused ? 'is-paused' : ''}`}>
-              {mode.id === '2d' ? <Puzzle2D key={`${gameRound}-${subject.id}-${difficulty.id}`} subject={subject} difficulty={difficulty} timeLeft={timeLeft} onScore={changeScore} onComplete={finishPuzzle} /> : <Suspense fallback={<div className="loading-panel">กำลังเตรียมเวิร์กช็อป 3 มิติ…</div>}><Puzzle3D key={`${gameRound}-${subject.id}-${difficulty.id}`} onScore={changeScore} onComplete={finishPuzzle} /></Suspense>}
+              <Puzzle2D key={`${gameRound}-${subject.id}-${difficulty.id}`} subject={subject} difficulty={difficulty} timeLeft={timeLeft} onScore={changeScore} onComplete={finishPuzzle} />
               {isPaused && (
                 <div className="pause-overlay">
                   <section className="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
@@ -333,7 +331,7 @@ function App() {
                     <p>ตัวจับเวลาหยุดชั่วคราวแล้ว พร้อมเมื่อไรค่อยกลับมาเล่นต่อ</p>
                     <button type="button" className="button button-primary" onClick={() => setIsPaused(false)}>เล่นต่อ <span>→</span></button>
                     <button type="button" className="button button-control" onClick={restartGame}>เริ่มเกมใหม่</button>
-                    <button type="button" className="text-button" onClick={() => { setIsPaused(false); setScreen('instructions'); }}>กลับไปเลือกโหมด</button>
+                    <button type="button" className="text-button" onClick={() => { setIsPaused(false); setScreen('instructions'); }}>กลับไปวิธีเล่น</button>
                   </section>
                 </div>
               )}

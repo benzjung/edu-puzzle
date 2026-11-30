@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getSubjectArtwork } from '../data/gameData.js';
+import { createJigsawEdges, createJigsawPiecePath, JIGSAW_TAB_RATIO, JIGSAW_UNIT } from '../lib/jigsawGeometry.js';
 
 function shuffled(values) {
   const result = [...values];
@@ -12,8 +13,19 @@ function shuffled(values) {
 
 export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onComplete }) {
   const pieces = useMemo(() => shuffled(Array.from({ length: difficulty.pieces }, (_, index) => index)), [difficulty]);
-  const artwork = useMemo(() => getSubjectArtwork(subject), [subject]);
+  const [artwork] = useState(() => getSubjectArtwork(subject));
+  const edges = useMemo(() => createJigsawEdges(difficulty.rows), [difficulty.rows]);
+  const piecePaths = useMemo(
+    () => Array.from({ length: difficulty.pieces }, (_, index) => createJigsawPiecePath(
+      Math.floor(index / difficulty.rows),
+      index % difficulty.rows,
+      difficulty.rows,
+      edges,
+    )),
+    [difficulty.pieces, difficulty.rows, edges],
+  );
   const suppressClick = useRef(false);
+  const completionTimer = useRef(null);
   const [placed, setPlaced] = useState({});
   const [selectedPiece, setSelectedPiece] = useState(null);
   const [draggedPiece, setDraggedPiece] = useState(null);
@@ -25,6 +37,8 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
   const [wrong, setWrong] = useState(0);
   const remaining = pieces.filter((piece) => !Object.values(placed).includes(piece));
   const completionSent = Object.keys(placed).length === difficulty.pieces;
+
+  useEffect(() => () => window.clearTimeout(completionTimer.current), []);
 
   function placePiece(cellIndex, pieceIndex) {
     if (completionSent || placed[cellIndex] !== undefined || pieceIndex === null) return;
@@ -39,7 +53,10 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
       const nextScore = Math.max(0, 100 + (nextCombo > 1 ? (nextCombo - 1) * 15 : 0));
       onScore((score) => score + nextScore);
       if (Object.keys(nextPlaced).length === difficulty.pieces) {
-        onComplete({ scoreDelta: nextScore, moves: moves + 1, hints, wrong });
+        completionTimer.current = window.setTimeout(
+          () => onComplete({ scoreDelta: nextScore, moves: moves + 1, hints, wrong }),
+          420,
+        );
       }
     } else {
       setCombo(0);
@@ -82,7 +99,7 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
           </div>
           <span className="progress-pill">วางแล้ว {Object.keys(placed).length} / {difficulty.pieces} ชิ้น</span>
         </div>
-        <div className="puzzle-board" style={{ '--columns': difficulty.rows, '--artwork': `url("${artwork}")` }}>
+        <div className={`puzzle-board ${completionSent ? 'is-complete' : ''}`} style={{ '--columns': difficulty.rows }} aria-label="กระดานจิ๊กซอว์">
           {Array.from({ length: difficulty.pieces }, (_, cellIndex) => {
             const tile = placed[cellIndex];
             const row = Math.floor(cellIndex / difficulty.rows);
@@ -93,13 +110,25 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
                 type="button"
                 data-cell-index={cellIndex}
                 className={`puzzle-cell ${tile !== undefined ? 'is-placed' : ''} ${hintCell === cellIndex ? 'is-hinted' : ''}`}
-                style={tile !== undefined ? {
-                  backgroundPosition: `${difficulty.rows === 1 ? 0 : (column / (difficulty.rows - 1)) * 100}% ${difficulty.rows === 1 ? 0 : (row / (difficulty.rows - 1)) * 100}%`,
-                } : undefined}
+                disabled={tile !== undefined}
                 aria-label={`ช่องปริศนาที่ ${cellIndex + 1}${tile !== undefined ? ' วางแล้ว' : ''}`}
                 onClick={() => placePiece(cellIndex, selectedPiece)}
               >
-                {tile === undefined && <span>{cellIndex + 1}</span>}
+                {tile === undefined ? (
+                  <span className="puzzle-cell-index">{cellIndex + 1}</span>
+                ) : (
+                  <>
+                    <JigsawArtwork
+                      artwork={artwork}
+                      rows={difficulty.rows}
+                      row={row}
+                      column={column}
+                      path={piecePaths[tile]}
+                      className="jigsaw-art is-snapping"
+                    />
+                    <span className="snap-sparkle" aria-hidden="true">✦</span>
+                  </>
+                )}
               </button>
             );
           })}
@@ -122,7 +151,7 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
               <button
                 key={piece}
                 type="button"
-                className={`tray-piece ${selectedPiece === piece ? 'is-selected' : ''}`}
+                className={`tray-piece ${selectedPiece === piece ? 'is-selected' : ''} ${draggedPiece === piece ? 'is-dragging' : ''}`}
                 aria-label={`ชิ้นส่วนที่ ${piece + 1}`}
                 onClick={() => {
                   if (suppressClick.current) {
@@ -132,6 +161,7 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
                   setSelectedPiece((current) => current === piece ? null : piece);
                 }}
                 onPointerDown={(event) => {
+                  if (event.button !== 0) return;
                   event.currentTarget.setPointerCapture(event.pointerId);
                   setDraggedPiece(piece);
                   setDragPosition({ x: event.clientX, y: event.clientY });
@@ -144,13 +174,16 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
                   setDraggedPiece(null);
                   setDragPosition(null);
                 }}
-                style={{
-                  backgroundImage: `url("${artwork}")`,
-                  backgroundSize: `${difficulty.rows * 100}% ${difficulty.rows * 100}%`,
-                  backgroundPosition: `${difficulty.rows === 1 ? 0 : (column / (difficulty.rows - 1)) * 100}% ${difficulty.rows === 1 ? 0 : (row / (difficulty.rows - 1)) * 100}%`,
-                  opacity: draggedPiece === piece ? 0.5 : 1,
-                }}
-              />
+              >
+                <JigsawArtwork
+                  artwork={artwork}
+                  rows={difficulty.rows}
+                  row={row}
+                  column={column}
+                  path={piecePaths[piece]}
+                  className="jigsaw-art"
+                />
+              </button>
             );
           })}
         </div>
@@ -160,18 +193,52 @@ export default function Puzzle2D({ subject, difficulty, timeLeft, onScore, onCom
         </div>
       </aside>
       {draggedPiece !== null && dragPosition && (
-        <div
-          className="drag-preview"
-          aria-hidden="true"
-          style={{
-            left: dragPosition.x,
-            top: dragPosition.y,
-            backgroundImage: `url("${artwork}")`,
-            backgroundSize: `${difficulty.rows * 100}% ${difficulty.rows * 100}%`,
-            backgroundPosition: `${difficulty.rows === 1 ? 0 : (draggedPiece % difficulty.rows / (difficulty.rows - 1)) * 100}% ${difficulty.rows === 1 ? 0 : (Math.floor(draggedPiece / difficulty.rows) / (difficulty.rows - 1)) * 100}%`,
-          }}
-        />
+        <div className="drag-preview" aria-hidden="true" style={{ left: dragPosition.x, top: dragPosition.y }}>
+          <JigsawArtwork
+            artwork={artwork}
+            rows={difficulty.rows}
+            row={Math.floor(draggedPiece / difficulty.rows)}
+            column={draggedPiece % difficulty.rows}
+            path={piecePaths[draggedPiece]}
+            className="jigsaw-art"
+          />
+        </div>
       )}
     </div>
   );
 }
+
+const JigsawArtwork = memo(function JigsawArtwork({ artwork, rows, row, column, path, className }) {
+  const clipId = `jigsaw-clip-${useId().replace(/:/g, '')}`;
+  const tabSize = JIGSAW_UNIT * JIGSAW_TAB_RATIO;
+  const viewSize = JIGSAW_UNIT + tabSize * 2;
+  const expansion = `${(1 + 2 * JIGSAW_TAB_RATIO) * 100}%`;
+  const inset = `${-JIGSAW_TAB_RATIO * 100}%`;
+
+  return (
+    <svg
+      className={className}
+      style={{ width: expansion, height: expansion, left: inset, top: inset }}
+      viewBox={`${-tabSize} ${-tabSize} ${viewSize} ${viewSize}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+          <path d={path} />
+        </clipPath>
+      </defs>
+      <image
+        href={artwork}
+        x={-column * JIGSAW_UNIT}
+        y={-row * JIGSAW_UNIT}
+        width={rows * JIGSAW_UNIT}
+        height={rows * JIGSAW_UNIT}
+        preserveAspectRatio="none"
+        clipPath={`url(#${clipId})`}
+      />
+      <path className="jigsaw-outline" d={path} />
+    </svg>
+  );
+});
